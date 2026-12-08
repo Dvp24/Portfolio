@@ -53,6 +53,10 @@ export const skills = [
     category: 'Tools & Practices',
     items: ['Git', 'GitHub', 'Vite', 'Webpack', 'Jest', 'Figma', 'Agile / Scrum'],
   },
+  {
+    category: 'AI-Assisted Development',
+    items: ['Claude Code'],
+  },
 ]
 
 // Projects shown as cards.

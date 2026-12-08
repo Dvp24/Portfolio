@@ -1,0 +1,51 @@
+.hero {
+  display: flex;
+  align-items: center;
+  /* Fill the screen below the navbar */
+  min-height: calc(100vh - var(--nav-height));
+  padding-block: var(--space-16);
+  /* Soft accent glow in the top-right corner */
+  background: radial-gradient(
+    circle at 85% 15%,
+    color-mix(in srgb, var(--color-accent) 14%, transparent),
+    transparent 45%
+  );
+}
+
+.hero__greeting {
+  color: var(--color-accent);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.hero__name {
+  font-size: var(--fs-hero);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.hero__title {
+  margin-top: var(--space-3);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.hero__tagline {
+  max-width: 60ch; /* keep lines short enough to read comfortably */
+  margin-top: var(--space-6);
+  font-size: var(--fs-lg);
+  color: var(--color-text-muted);
+}
+
+.hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+}
+
+.hero__social {
+  margin-top: var(--space-8);
+}

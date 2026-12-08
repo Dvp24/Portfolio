@@ -1,0 +1,49 @@
+.about__grid {
+  display: grid;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.about__photo {
+  width: 100%;
+  max-width: 280px;
+  aspect-ratio: 1; /* always a square, whatever the image size */
+  object-fit: cover; /* crop to fill the square instead of stretching */
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow);
+}
+
+/* Shown when the photo is missing */
+.about__photo--fallback {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--color-surface-2), var(--color-surface));
+  color: var(--color-accent);
+  font-size: 4rem;
+  font-weight: 800;
+}
+
+.about__text {
+  display: grid;
+  gap: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--fs-lg);
+}
+
+.about__location {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+/* Tablet and up: photo on the left, text on the right */
+@media (min-width: 768px) {
+  .about__grid {
+    grid-template-columns: 280px 1fr;
+    gap: var(--space-12);
+  }
+}

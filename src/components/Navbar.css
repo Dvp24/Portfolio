@@ -1,0 +1,107 @@
+/* Sticky bar that stays at the top while scrolling */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--nav-height);
+  /* Slightly see-through background with a blur behind it ("frosted glass") */
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.navbar__inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.navbar__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.navbar__brand:hover {
+  color: var(--color-text);
+}
+
+.navbar__logo {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+
+/* Hamburger button: only shown on small screens */
+.navbar__toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Mobile: links form a dropdown panel under the bar, hidden until opened */
+.navbar__links {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: none;
+  flex-direction: column;
+  padding: var(--space-2) var(--space-6) var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow);
+}
+
+.navbar__links.is-open {
+  display: flex;
+}
+
+.navbar__links a {
+  display: block;
+  padding: var(--space-3) 0;
+  color: var(--color-text);
+  font-weight: 500;
+}
+
+.navbar__links a:hover {
+  color: var(--color-accent);
+}
+
+/* Tablet and up: hide the hamburger and show the links in a row */
+@media (min-width: 768px) {
+  .navbar__toggle {
+    display: none;
+  }
+
+  .navbar__links {
+    position: static;
+    display: flex;
+    flex-direction: row;
+    gap: var(--space-8);
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .navbar__links a {
+    padding: var(--space-2) 0;
+  }
+}

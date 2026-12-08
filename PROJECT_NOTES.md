@@ -6,7 +6,8 @@ A complete explanation of this project: what was built, how, and why. Updated at
 | Phase | Status | Date | Summary |
 |---|---|---|---|
 | Phase 1: Setup & foundations | ✅ Done | 2026-12-07 | Vite + React scaffold, global styles/design tokens, content data file, pushed to GitHub |
-| Phase 2: Page sections | ⏳ Next | | Navbar, Hero, About, Skills, Projects, Contact, Footer components |
+| Phase 2: Page sections | ✅ Done | 2026-12-08 | Navbar (mobile menu), Hero, About, Skills, Projects, Contact, Footer, shared icons/social links, image fallbacks |
+| Phase 3: Polish | ⏳ Next | | Theme toggle, scroll-reveal animation, real content (projects, photo, résumé), README, deploy |
 
 Repo: https://github.com/Dvp24/Portfolio
 
@@ -53,8 +54,19 @@ myApp/
 │   └── projects/          ← project screenshots go here
 ├── src/                   ← your source code
 │   ├── main.jsx           ← React entry point
-│   ├── App.jsx            ← root component
+│   ├── App.jsx            ← root component (assembles the sections)
 │   ├── index.css          ← global styles
+│   ├── components/        ← one .jsx + one .css per component (Phase 2)
+│   │   ├── Navbar.jsx / .css
+│   │   ├── Hero.jsx / .css
+│   │   ├── About.jsx / .css
+│   │   ├── Skills.jsx / .css
+│   │   ├── Projects.jsx / .css   (also styles ProjectCard)
+│   │   ├── ProjectCard.jsx
+│   │   ├── Contact.jsx / .css
+│   │   ├── Footer.jsx / .css
+│   │   ├── SocialLinks.jsx / .css
+│   │   └── Icons.jsx
 │   └── data/
 │       └── portfolio.js   ← all site content
 ├── index.html             ← the one HTML page
@@ -274,7 +286,9 @@ createRoot(document.getElementById('root')).render(
 - **`<StrictMode>`**: a **development-only** helper that renders nothing visible. It deliberately runs components and effects twice to surface bugs like missing cleanup or impure functions, and it warns about deprecated APIs. It has no effect in the production build. (If a `console.log` prints twice in development, this is why.)
 - **`.jsx` extension**: marks files that contain JSX. Vite only compiles JSX in `.jsx` and `.tsx` files.
 
-## `src/App.jsx`: the root component (placeholder in Phase 1)
+## `src/App.jsx`: the root component
+> **Phase 1 version** (a placeholder, kept here for learning). The current version is explained in section 5b.
+
 ```jsx
 import { profile } from './data/portfolio.js'
 
@@ -306,7 +320,7 @@ It has five **named exports**:
 |---|---|
 | `profile` | name, initials, title, tagline, `bio` (an array of paragraphs), location, photo path, résumé path |
 | `links` | email, GitHub, LinkedIn |
-| `skills` | an array of `{ category, items: [...] }` (Frontend, Backend, Tools & Practices) |
+| `skills` | an array of `{ category, items: [...] }` (Frontend, Backend, Tools & Practices, AI-Assisted Development) |
 | `projects` | an array of `{ title, description, tech, image, github, live }`, currently **TODO placeholders** |
 | `contact` | heading and message for the contact section |
 
@@ -397,6 +411,143 @@ This is a **mobile-first** approach: the base styles target phones, and this med
 
 ---
 
+# 5b. Phase 2: the page sections (components)
+
+## How the page is assembled
+```
+App.jsx
+├── skip link           ("Skip to main content", visible only on keyboard focus)
+├── <Navbar />          sticky top bar + mobile menu
+├── <main id="main">
+│   ├── <Hero />        id="top"
+│   ├── <About />       id="about"
+│   ├── <Skills />      id="skills"
+│   ├── <Projects />    id="projects"  → one <ProjectCard /> per project
+│   └── <Contact />     id="contact"
+└── <Footer />
+```
+`SocialLinks` is used in both Hero and Contact. `Icons` is used everywhere.
+
+**Navigation without a router:** each nav link is an anchor like `href="#projects"`, and each section has a matching `id`. Clicking scrolls to it, smoothly because of `scroll-behavior: smooth`, and stops below the navbar because of `scroll-padding-top`. A one-page site doesn't need React Router.
+
+## Patterns used across all components
+| Pattern | Where | Why |
+|---|---|---|
+| **One component per file, CSS next to it** | `Navbar.jsx` + `Navbar.css` | Everything about a component lives in one place. Each `.jsx` does `import './Navbar.css'`; Vite merges all CSS into one file in the build. |
+| **BEM class names** (`block__element--modifier`) | `navbar__links`, `about__photo--fallback` | Plain CSS is global, so prefixing every class with its component name prevents clashes. `__` means "part of", `--` means "variant of". |
+| **Content imported from `portfolio.js`** | every section | Components hold layout only; text lives in the data file. |
+| **`.map()` with a `key`** | skills, projects, nav links, bio | React needs a stable, unique `key` per list item to track items between renders. We use the text itself (`skill`, `project.title`) because it's unique and doesn't change. Using the array index is discouraged when lists can reorder. |
+| **`<section aria-labelledby="...-title">`** | every section | Links each section to its heading, so screen readers announce "Skills, region" and users can jump between regions. |
+| **Heading hierarchy** | `h1` → `h2` → `h3` | One `h1` (your name), one `h2` per section, `h3` for cards. Screen readers and search engines use headings as an outline. |
+| **`role="list"` on unstyled lists** | nav, tags, social links | Keeps VoiceOver announcing them as lists (see the `index.css` reset). |
+| **`target="_blank" rel="noopener noreferrer"`** | external links | Opens a new tab. `noopener` stops the new page from controlling your page through `window.opener`; `noreferrer` also hides where the visitor came from. |
+| **Image fallback with state** | About, ProjectCard | `onError` fires if the image is missing; that sets state to `true` and React re-renders with the fallback instead. |
+| **`width`/`height` + `loading="lazy"` on images** | About, ProjectCard | Width and height let the browser reserve space before the image loads, so the page doesn't jump (avoids layout shift, CLS). `lazy` loads images only when they're about to scroll into view. |
+
+## `Icons.jsx`
+Inline SVG icons as small components (`<GitHubIcon />`, `<MailIcon />`, …), so there's **no icon library dependency**.
+- Two private wrappers: `StrokeIcon` for outline icons (drawn with lines) and `SolidIcon` for brand logos (filled shapes). They aren't exported; only the icons are.
+- `fill`/`stroke="currentColor"`: the icon takes the text colour of its parent, so it changes on hover and with the theme automatically.
+- `width="1.25em"`: sized relative to the surrounding font size.
+- `aria-hidden="true"` and `focusable="false"`: icons are decorative. The link around them carries the accessible label. (`focusable` stops old browsers from adding the SVG to the Tab order.)
+- **Props destructuring:** `function StrokeIcon({ children })` pulls `children` out of the props object. `children` is whatever you put between the opening and closing tags.
+
+## `SocialLinks.jsx`
+```jsx
+const SOCIALS = [
+  { label: 'GitHub', href: links.github, Icon: GitHubIcon },
+  ...
+]
+function SocialLinks({ className = '' }) { ... }
+```
+- **Reusable component:** written once, used in Hero and Contact. `className = ''` is a **default parameter**: if no `className` prop is passed, it's an empty string. The caller can add spacing (`hero__social`) without the component knowing about it.
+- **Components stored in data:** `Icon: GitHubIcon` stores the component itself. In the `.map()`, `({ label, href, Icon })` destructures it and `<Icon />` renders it. The variable must start with a capital letter, or JSX would treat it as an HTML tag.
+- **`aria-label={label}`:** icon-only links have no visible text, so the label tells screen readers "GitHub, link".
+- **Conditional spread:** `{...(isExternal && { target: '_blank', rel: '...' })}` adds those attributes only for web links. If `isExternal` is false, spreading `false` adds nothing. `mailto:` links shouldn't open a blank tab.
+
+## `Navbar.jsx`: state, effects and events
+```jsx
+const [isOpen, setIsOpen] = useState(false)
+```
+- **`useState`** returns the current value and a setter. Calling `setIsOpen` re-renders the component with the new value.
+- **Toggle with an updater function:** `setIsOpen((open) => !open)` computes the new value from the latest one. It's safer than `setIsOpen(!isOpen)` when updates happen quickly.
+- **Conditional class:** ``className={`navbar__links ${isOpen ? 'is-open' : ''}`}`` uses a template literal and a ternary. CSS shows the menu only with `.is-open`.
+- **Close on click:** each link calls `closeMenu`, so the menu folds away after you pick a section on mobile.
+- **`useEffect` for the Escape key:**
+  ```jsx
+  useEffect(() => {
+    if (!isOpen) return
+    function handleKeyDown(event) { if (event.key === 'Escape') setIsOpen(false) }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [isOpen])
+  ```
+  - An **effect** runs code that reaches outside React, here a listener on `document`.
+  - The **dependency array** `[isOpen]` re-runs the effect whenever `isOpen` changes.
+  - The **returned function is the cleanup**. React calls it before re-running the effect and when the component unmounts, so listeners never pile up. (StrictMode runs effect, cleanup, effect in development to check that cleanup exists.)
+  - The listener is only attached while the menu is open.
+- **Accessible menu button:**
+  - `aria-expanded={isOpen}` tells screen readers whether the menu is open.
+  - `aria-controls="nav-menu"` points at the `<ul id="nav-menu">` it controls.
+  - `aria-label` changes between "Open menu" and "Close menu", because the button shows only an icon.
+  - `type="button"` is a good habit: a `<button>` inside a form defaults to `type="submit"`.
+- **`<nav aria-label="Main">`** marks this as the main navigation landmark.
+
+**Navbar.css highlights:**
+- `position: sticky; top: 0` keeps the bar at the top while scrolling, without taking it out of the page flow (unlike `fixed`).
+- `color-mix(in srgb, var(--color-bg) 85%, transparent)` makes the background 85% opaque, and `backdrop-filter: blur(10px)` blurs the content behind it, a "frosted glass" effect. `color-mix` works with the theme variables, so it adapts to light mode too.
+- **Mobile first:** on small screens the links are an `absolute` dropdown under the bar (`top: 100%`), hidden with `display: none` until `.is-open`. At `min-width: 768px` the hamburger is hidden and the links become a normal row.
+
+## `Hero.jsx`
+- The page's only `<h1>`, your name. `id="top"` makes the brand link and "Back to top" scroll here.
+- Two calls to action: **View my work** (`btn-primary`, jumps to `#projects`) and **Résumé** (`btn-outline`, opens `/resume.pdf` in a new tab so recruiters can view it without leaving the page).
+- **Hero.css:** `min-height: calc(100vh - var(--nav-height))` fills the first screen exactly. `calc()` mixes units. The background is a `radial-gradient` of the accent colour mixed with transparency, giving a soft glow in the corner. `max-width: 60ch` limits the tagline to about 60 characters per line, which is comfortable to read.
+
+## `About.jsx`
+- `profile.bio.map(...)` turns each bio string into a `<p>`.
+- **Photo fallback:**
+  ```jsx
+  const [photoFailed, setPhotoFailed] = useState(false)
+  {photoFailed ? <div ...>{profile.initials}</div> : <img ... onError={() => setPhotoFailed(true)} />}
+  ```
+  This is **conditional rendering with a ternary**: show the image; if it fails to load, show your initials in a styled square. `aria-hidden` on the fallback because the initials are decorative.
+- `alt={`Portrait of ${profile.name}`}`: meaningful alt text for a meaningful image.
+- **About.css:** `aspect-ratio: 1` keeps the photo square at any size. `object-fit: cover` crops the photo to fill the square instead of stretching it. CSS Grid is one column on mobile and `280px 1fr` (photo, then the rest) at 768px and up.
+
+## `Skills.jsx`
+- Two nested `.map()`s: categories, then the skills inside each.
+- Each category is an `<article>`, a self-contained piece of content.
+- **Skills.css:** `grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr))` is a **responsive grid with no media queries**: as many columns as fit, each at least 280px. `min(100%, 280px)` stops overflow on screens narrower than 280px. The section uses `--color-surface` as its background so it stands apart from its neighbours.
+
+## `Projects.jsx` and `ProjectCard.jsx`
+- **Parent/child components:** `Projects` loops over the data; `ProjectCard` displays one project.
+- **Spreading props:** `<ProjectCard key={project.title} {...project} />` passes each field (`title`, `description`, …) as its own prop. `ProjectCard` destructures them: `function ProjectCard({ title, description, tech, image, github, live })`.
+- `key` goes on the element inside `.map()`, not inside `ProjectCard`. It's for React, not a prop the card receives.
+- **Screenshot fallback:** `imageFailed || !image` shows a gradient box with the project's first letter when the image is missing or the path is empty.
+- **Conditional links with `&&`:** `{live && <a>Live demo</a>}` renders the link only when `live` isn't an empty string. Same for `github`.
+- `aria-label="Technologies used"` on the tag list gives it a name for screen readers.
+- **Projects.css:** the card is a vertical flexbox. `.project-card__body { flex: 1 }` stretches the body, and `.project-card__links { margin-top: auto }` pushes the links to the bottom, so links line up across cards of different text lengths. `overflow: hidden` clips the image to the card's rounded corners. On hover the card lifts (`translateY(-4px)`) and the border turns to the accent colour.
+
+## `Contact.jsx`
+- **`mailto:` link:** clicking "Say hello" opens the visitor's email app with your address filled in. No backend, no form service, no spam-protection setup. The trade-off is that it needs an email app. The address is also shown as text so people can copy it.
+- **Contact.css:** a centred card (`margin-inline: auto`, `max-width: 42rem`, `text-align: center`). `calc(var(--space-2) * -1)` is a negative margin that pulls the email text closer to the button.
+
+## `Footer.jsx`
+```jsx
+const year = new Date().getFullYear()
+function Footer() { ... © {year} ... }
+```
+- The year is calculated **outside** the component. The linter (`react(purity)`) warned when it was inside: a render should be **pure** (same props → same output), and `new Date()` returns something different every call. Calculating it once when the module loads keeps rendering pure, and the year still updates every time someone loads the site.
+- `&amp;` is the HTML-safe way to write `&` in JSX text.
+
+## Phase 2 verification
+- `npm run lint`: clean, after fixing the `Date` purity warning above.
+- `npm run build`: CSS grew from 4.2 kB to 10.2 kB and JS from 220 kB to 230 kB. React is still most of it.
+- Rendered the app outside the browser (`renderToString`) to check for runtime errors: all sections present, 1 `h1`, 4 `h2`, 6 `h3`, 3 project cards.
+- Missing `/profile.jpg` and screenshots return 404, which triggers the fallbacks.
+
+---
+
 # 6. How the project was built (step by step)
 
 ### Phase 1: Setup & foundations
@@ -417,6 +568,12 @@ This is a **mobile-first** approach: the base styles target phones, and this med
     ```
     The `Dvp24@` in the URL is needed because Git on this machine is otherwise signed in as a different GitHub account (Dvp2424), which got "Repository not found" and then "Permission denied (403)".
 
+### Phase 2: Page sections
+1. Created `src/components/` with `Icons.jsx` (inline SVGs) and `SocialLinks.jsx` (shared link list) first, since other components use them.
+2. Built each section as its own component with a CSS file next to it: `Navbar`, `Hero`, `About`, `Skills`, `Projects` + `ProjectCard`, `Contact`, `Footer`.
+3. Replaced the placeholder `App.jsx` with the skip link, `<Navbar />`, `<main>` holding the five sections, and `<Footer />`.
+4. Ran `npm run lint`, fixed the `Date` purity warning in `Footer.jsx`, then ran `npm run build` and a render check.
+
 ---
 
 # 7. What happens when you run each command
@@ -433,10 +590,8 @@ This is a **mobile-first** approach: the base styles target phones, and this med
 ---
 
 # 8. Not done yet
-- No section components yet (navbar, hero, about, skills, projects, contact, footer).
-- No theme toggle, mobile menu or scroll-reveal JavaScript; the CSS for them is ready.
-- No missing-image fallbacks yet.
-- Project details are TODO placeholders. No photo, résumé or screenshots in `public/` yet.
+- No theme toggle or scroll-reveal JavaScript yet; the CSS for both is ready in `index.css`.
+- Project details are TODO placeholders. No photo, résumé or screenshots in `public/` yet. (The photo and screenshots show fallbacks; the Résumé button leads nowhere until `public/resume.pdf` exists.)
 - The README is still Vite's default text.
 - Not deployed.
 
@@ -454,6 +609,14 @@ This is a **mobile-first** approach: the base styles target phones, and this med
 - **"Why is `package-lock.json` committed?"** So every install, on your machine, a teammate's or a deploy server's, gets identical versions.
 - **"What's the hash in `index-BgltOFa8.js`?"** A content hash for cache busting: long-term caching that's still safe after each deploy.
 - **"`public/` vs `src/`?"** `public/` is copied as-is with a fixed URL; `src/` is processed, bundled and hashed.
+- **"How does navigation work without React Router?"** It's a single page: nav links are `#id` anchors that scroll to sections. A router is only needed for multiple pages with their own URLs.
+- **"Explain `useEffect` in your Navbar."** It adds a `keydown` listener on `document` while the menu is open so Escape closes it. The dependency array `[isOpen]` re-runs it when the menu opens or closes, and the returned cleanup removes the listener so it never leaks.
+- **"Why do lists need a `key`?"** React uses keys to match list items between renders, so it updates, moves or removes the right DOM nodes. Keys must be unique among siblings and stable; we use the skill or project title.
+- **"How did you handle missing images?"** An `onError` handler sets state, and the component re-renders a styled fallback (initials or the project's first letter) instead of a broken image icon.
+- **"How did you make the mobile menu accessible?"** A real `<button>` with `aria-expanded`, `aria-controls` and a changing `aria-label`; it closes on Escape and after choosing a link; there's a visible focus outline and 44px touch targets.
+- **"Why `rel="noopener noreferrer"`?"** With `target="_blank"`, it stops the opened page from accessing `window.opener`, which could otherwise redirect your tab (tabnabbing), and hides the referrer.
+- **"How are styles organised?"** Global tokens and utilities in `index.css`, one CSS file per component, BEM class names to avoid clashes, and CSS variables so theming touches no component code.
+- **"Why is the year computed outside the Footer component?"** Render functions should be pure. `new Date()` isn't, so it's computed once when the module loads; the linter flagged it.
 
 ---
 

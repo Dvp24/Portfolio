@@ -1,13 +1,29 @@
-import { profile } from './data/portfolio.js'
+import About from './components/About.jsx'
+import Contact from './components/Contact.jsx'
+import Footer from './components/Footer.jsx'
+import Hero from './components/Hero.jsx'
+import Navbar from './components/Navbar.jsx'
+import Projects from './components/Projects.jsx'
+import Skills from './components/Skills.jsx'
 
-// Temporary placeholder: the real sections are added in Phase 2.
+// The whole page, top to bottom. Each section is its own component.
 function App() {
   return (
-    <main className="container section">
-      <h1>{profile.name}</h1>
-      <p>{profile.title}</p>
-      <p style={{ color: 'var(--color-accent)' }}>Setup complete. Sections coming next.</p>
-    </main>
+    <>
+      {/* First focusable element: lets keyboard users jump past the navbar */}
+      <a href="#main" className="skip-link">
+        Skip to main content
+      </a>
+      <Navbar />
+      <main id="main">
+        <Hero />
+        <About />
+        <Skills />
+        <Projects />
+        <Contact />
+      </main>
+      <Footer />
+    </>
   )
 }
 

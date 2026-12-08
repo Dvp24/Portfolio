@@ -1,0 +1,30 @@
+/* Slightly different background to separate this section visually */
+.skills {
+  background: var(--color-surface);
+}
+
+.skills__grid {
+  display: grid;
+  /* As many columns as fit, each at least 280px wide (or full width on tiny screens) */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-6);
+}
+
+.skills__card {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.skills__category {
+  margin-bottom: var(--space-4);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.skills__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
